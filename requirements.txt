@@ -1,0 +1,5 @@
+requests
+python-cowsay
+bs4
+termcolor
+colored
