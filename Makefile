@@ -8,7 +8,7 @@ REQUIREMENTS_FILE="requirements.txt"
 all: install run
 
 $(VENV):
-	@python3 -m venv $(VENV)
+	@/opt/homebrew/bin/python3.13 -m venv $(VENV)
 
 install: $(VENV)
 	@$(PIP) install -q -r $(REQUIREMENTS_FILE)
