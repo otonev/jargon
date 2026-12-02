@@ -15,6 +15,9 @@ from colored import Fore, Style
 CACHE_DIR = os.path.expanduser("~/.cache/jargon")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+CUSTOM_COW_DIR = os.path.join(SCRIPT_DIR, "cows")
+
 TODAY = date.today().isoformat()
 
 colors = [
@@ -72,9 +75,8 @@ def get_quote():
         return cached
 
     try:
-        r = requests.get("https://type.fit/api/quotes", timeout=5)
+        r = requests.get("https://stoic-quotes.com/api/quotes", timeout=5)
         quotes = r.json()
-        # Deterministic pick by date so it's stable all day
         idx = int(hashlib.md5(TODAY.encode()).hexdigest(), 16) % len(quotes)
         data = quotes[idx]
         _save_cache("quote", data)
@@ -83,14 +85,46 @@ def get_quote():
         return None
 
 
+def get_joke():
+    cached = _load_cache("joke")
+    if cached:
+        return cached
+
+    try:
+        r = requests.get(
+            "https://icanhazdadjoke.com/",
+            headers={"Accept": "application/json"},
+            timeout=5,
+        )
+        data = {"text": r.json()["joke"], "author": "icanhazdadjoke.com"}
+        _save_cache("joke", data)
+        return data
+    except Exception:
+        return None
+
+
 word_data = get_word()
-quote_data = get_quote()
+
+# Alternate between stoic quote and dad joke based on day parity
+day_num = int(hashlib.md5(TODAY.encode()).hexdigest(), 16)
+if day_num % 2 == 0:
+    quote_data = get_quote()
+else:
+    quote_data = get_joke()
 
 if word_data or quote_data:
-    animals = cowsay.list_cows()
+    builtin_animals = [(name, None) for name in cowsay.list_cows()]
+    custom_animals = []
+    if os.path.isdir(CUSTOM_COW_DIR):
+        custom_animals = [(name, CUSTOM_COW_DIR) for name in cowsay.list_cows(CUSTOM_COW_DIR)]
+    all_animals = builtin_animals + custom_animals
+
     random.seed(TODAY)
-    cow_art = cowsay.get_cow(random.choice(animals))
-    # Replace $thoughts/$eyes/$tongue placeholders with defaults
+    cow_name, cow_path = random.choice(all_animals)
+    if cow_path:
+        cow_art = cowsay.get_cow(cow_name, cow_path)
+    else:
+        cow_art = cowsay.get_cow(cow_name)
     cow_art = cow_art.replace('$thoughts', '\\').replace('$eyes', 'oo').replace('$tongue', '  ')
 
     lines = []
