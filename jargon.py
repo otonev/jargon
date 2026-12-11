@@ -113,26 +113,13 @@ if day_num % 2 == 0:
 else:
     quote_data = get_joke()
 
-_COLOR_BLOCK = re.compile(r'\[48;5;')
-
-
-def _is_ascii_cow(name, path):
-    try:
-        with open(os.path.join(path, f"{name}.cow")) as f:
-            return not _COLOR_BLOCK.search(f.read())
-    except OSError:
-        return False
-
+_COLOR_BLOCK = re.compile(r'\x1b\[48;5;|\[48;5;')
 
 if word_data or quote_data:
     builtin_animals = [(name, None) for name in cowsay.list_cows()]
     custom_animals = []
     if os.path.isdir(CUSTOM_COW_DIR):
-        custom_animals = [
-            (name, CUSTOM_COW_DIR)
-            for name in cowsay.list_cows(CUSTOM_COW_DIR)
-            if _is_ascii_cow(name, CUSTOM_COW_DIR)
-        ]
+        custom_animals = [(name, CUSTOM_COW_DIR) for name in cowsay.list_cows(CUSTOM_COW_DIR)]
     all_animals = builtin_animals + custom_animals
 
     random.seed(TODAY)
@@ -142,6 +129,7 @@ if word_data or quote_data:
     else:
         cow_art = cowsay.get_cow(cow_name)
     cow_art = cow_art.replace('$thoughts', '\\').replace('$eyes', 'oo').replace('$tongue', '  ')
+    cow_has_color = bool(_COLOR_BLOCK.search(cow_art))
 
     lines = []
     if word_data:
@@ -157,4 +145,7 @@ if word_data or quote_data:
 
     for line in lines:
         print(rainbow_text(line))
-    print(rainbow_text(cow_art))
+    if cow_has_color:
+        print(cow_art)
+    else:
+        print(rainbow_text(cow_art))
