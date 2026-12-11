@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import re
 import requests
 from bs4 import BeautifulSoup
 import cowsay
@@ -112,11 +113,26 @@ if day_num % 2 == 0:
 else:
     quote_data = get_joke()
 
+_COLOR_BLOCK = re.compile(r'\[48;5;')
+
+
+def _is_ascii_cow(name, path):
+    try:
+        with open(os.path.join(path, f"{name}.cow")) as f:
+            return not _COLOR_BLOCK.search(f.read())
+    except OSError:
+        return False
+
+
 if word_data or quote_data:
     builtin_animals = [(name, None) for name in cowsay.list_cows()]
     custom_animals = []
     if os.path.isdir(CUSTOM_COW_DIR):
-        custom_animals = [(name, CUSTOM_COW_DIR) for name in cowsay.list_cows(CUSTOM_COW_DIR)]
+        custom_animals = [
+            (name, CUSTOM_COW_DIR)
+            for name in cowsay.list_cows(CUSTOM_COW_DIR)
+            if _is_ascii_cow(name, CUSTOM_COW_DIR)
+        ]
     all_animals = builtin_animals + custom_animals
 
     random.seed(TODAY)
